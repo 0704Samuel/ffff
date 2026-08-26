@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>확장판: 나의 공부 스타일 유형 테스트</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Pretendard', sans-serif; background-color: #1e1e2f; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .container { background: #2a2a40; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 100%; max-width: 420px; text-align: center; }
+        h1 { font-size: 22px; color: #4cc9f0; margin-bottom: 15px; }
+        p { color: #a0a0b5; margin-bottom: 20px; font-size: 15px; }
+
+        /* 진행률 바 */
+        .progress-container { width: 100%; background-color: #3b3b55; height: 10px; border-radius: 5px; margin-bottom: 25px; overflow: hidden; }
+        .progress-bar { width: 0%; height: 100%; background-color: #4cc9f0; transition: width 0.3s ease; }
+
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 25px; min-height: 60px; display: flex; align-items: center; justify-content: center; }
+        
+        .btn { display: block; width: 100%; padding: 16px; margin: 12px 0; border: none; border-radius: 12px; background-color: #3b3b55; color: #ffffff; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; text-align: left; line-height: 1.4; }
+        .btn:hover { background-color: #4cc9f0; color: #1e1e2f; transform: translateY(-2px); }
+        .btn-start { text-align: center; background-color: #fca311; color: #1e1e2f; font-weight: bold; font-size: 18px; }
+        .btn-start:hover { background-color: #e59400; color: #1e1e2f; }
+
+        .hidden { display: none; }
+
+        /* 결과 카드 스타일 */
+        .result-card { background-color: #3b3b55; padding: 25px; border-radius: 15px; margin-top: 15px; border: 2px solid #4cc9f0; }
+        .result-title { font-size: 22px; font-weight: bold; color: #fca311; margin-bottom: 15px; }
+        .result-desc { font-size: 15px; color: #e0e0e0; line-height: 1.6; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 1. 시작 화면 -->
+    <div id="start-screen">
+        <h1>📚 공부 스타일 정밀 진단</h1>
+        <p>8가지 질문으로 알아보는 나만의 공부 캐릭터!</p>
+        <button class="btn btn-start" onclick="startTest()">테스트 시작하기 🚀</button>
+    </div>
+
+    <!-- 2. 질문 화면 -->
+    <div id="question-screen" class="hidden">
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <h1 id="question-number" style="font-size: 16px; color: #fca311;">Q1</h1>
+        <div class="question-text" id="question-text">질문 내용</div>
+        <button class="btn" id="answer-a" onclick="selectAnswer(3)"></button>
+        <button class="btn" id="answer-b" onclick="selectAnswer(1)"></button>
+    </div>
+
+    <!-- 3. 결과 화면 -->
+    <div id="result-screen" class="hidden">
+        <h1>분석 완료! 🎉</h1>
+        <p>당신의 공부 캐릭터는?</p>
+        <div class="result-card">
+            <div class="result-title" id="result-title">유형 제목</div>
+            <div class="result-desc" id="result-desc">유형 설명</div>
+        </div>
+        <button class="btn btn-start" onclick="location.reload()" style="margin-top: 20px;">다시 테스트하기</button>
+    </div>
+</div>
+
+<script>
+    // 8개의 정밀 질문 데이터
+    const questions = [
+        { q: "시험 D-14, 나의 공부 계획은?", a: "A. 일자별/시간별 플래너를 차근차근 세운다.", b: "B. 일단 급한 과목부터 눈에 보이는 대로 시작한다." },
+        { q: "가장 집중하기 좋은 공부 환경은?", a: "A. 잡음 하나 없는 소음 차단 독서실", b: "B. 잔잔한 음악과 백색소음이 있는 카페" },
+        { q: "새로운 단원을 공부할 때 나의 필기법은?", a: "A. 핵심 요약 위주로 깔끔하게 단권화한다.", b: "B. 알록달록 형광펜과 그림으로 화려하게 꾸민다." },
+        { q: "아무리 고민해도 안 풀리는 난제를 만났다면?", a: "A. 오기가 생겨서 해답을 안 보고 혼자 계속 파고든다.", b: "B. 시간을 아끼기 위해 친구나 선생님, 해설지에 조언을 구한다." },
+        { q: "공부하다 쉬는 시간에 내가 하는 행동은?", a: "A. 타이머를 맞춰두고 산책을 하거나 눈을 붙인다.", b: "B. 스마트폰으로 SNS나 숏폼, 게임을 즐긴다." },
+        { q: "많은 양의 개념을 암기해야 할 때 선호하는 방식은?", a: "A. 빈 종이에 직접 쓰면서 외웠는지 테스트해 본다.", b: "B. 여러 번 소리 내어 읽거나 문제풀이로 자연스럽게 익힌다." },
+        { q: "공부할 때 BGM(배경음악)을 듣는다면?", a: "A. 가사가 없는 클래식, Lo-fi, 또는 완전 무음", b: "B. 신나는 K-POP이나 최애 아티스트의 노래" },
+        { q: "시험 직전 10분 동안 나의 행동은?", a: "A. 내가 정리한 단권화 노트를 처음부터 끝까지 훑는다.", b: "B. 찍을 문제 범위를 빠르게 스캔하거나 마인드 컨트롤을 한다." }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function startTest() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('question-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (currentQ < questions.length) {
+            // 진행률 계산 (퍼센트)
+            const progress = ((currentQ) / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+
+            document.getElementById('question-number').innerText = `Question ${currentQ + 1} / ${questions.length}`;
+            document.getElementById('question-text').innerText = questions[currentQ].q;
+            document.getElementById('answer-a').innerText = questions[currentQ].a;
+            document.getElementById('answer-b').innerText = questions[currentQ].b;
+        } else {
+            showResult();
+        }
+    }
+
+    function selectAnswer(points) {
+        score += points;
+        currentQ++;
+        showQuestion();
+    }
+
+    function showResult() {
+        document.getElementById('question-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        let title = "";
+        let desc = "";
+
+        // 점수 구간별 5가지 세부 유형 산출 (최대 24점 ~ 최소 8점)
+        if (score >= 22) {
+            title = "🦉 철두철미 전략가 유형";
+            desc = "체계적인 계획과 단권화의 달인! 완벽한 환경과 자기통제력이 뛰어난 전략가입니다. 계획대로 실행하는 능력이 탁월해서 장기전에서 가장 강력한 성과를 냅니다.";
+        } else if (score >= 18) {
+            title = "⚡ 몰입형 벼락치기 마법사";
+            desc = "순간 집중력이 엄청난 효율주의자! 닥치면 폭발적인 에너지로 목표를 달성합니다. 자신만의 핵심 파악 능력이 뛰어나 짧은 시간 대비 고효율을 만들어냅니다.";
+        } else if (score >= 14) {
+            title = "🦊 유연한 소통형 아이디어맨";
+            desc = "막히는 부분이 있으면 능숙하게 질문하고 협력하여 해결하는 유형입니다! 백색소음 속에서 아이디어가 잘 떠오르며, 친구들과 함께 공부할 때 시너지가 납니다.";
+        } else if (score >= 11) {
+            title = "🎨 감성 충만 비주얼 필기왕";
+            desc = "시각적 자료와 다채로운 요약 노트로 공부할 때 능률이 쑥쑥 오르는 유형입니다! 분위기와 환경이 갖춰지면 그 누구보다 즐겁고 예쁘게 학습을 이어갑니다.";
+        } else {
+            title = "🦋 마이웨이 자유로운 영혼";
+            desc = "정해진 틀이나 주입식 공부보다는 자신만의 스타일로 직관적으로 학습하는 유형입니다! 창의적인 시각을 가졌으며 자유로운 환경에서 진짜 실력이 발휘됩니다.";
+        }
+
+        document.getElementById('result-title').innerText = title;
+        document.getElementById('result-desc').innerText = desc;
+    }
+</script>
+</body>
+</html>
